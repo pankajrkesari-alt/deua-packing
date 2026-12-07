@@ -77,9 +77,9 @@
       <div class="card">
         <div class="input-group">
           <div>
-            <label>1. Scan / Enter Picklist ID (PKL-...)</label>
+            <label>1. Scan / Enter Picklist ID (DF0000000001...)</label>
             <div class="row">
-              <input id="pklInput" placeholder="Jaise PKL-9D68 likhkar Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') selectPicklistByInput()" />
+              <input id="pklInput" placeholder="Jaise DF0000000001 likhkar Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') selectPicklistByInput()" />
               <button class="btn" onclick="selectPicklistByInput()">Open Picklist</button>
             </div>
           </div>
@@ -93,10 +93,10 @@
       <div id="activePklCard" class="card" style="display:none;">
         <div class="between">
           <div>
-            <div style="font-size:17px;font-weight:900;" id="actOrderTitle">Order #DF-0000</div>
+            <div style="font-size:17px;font-weight:900;" id="actOrderTitle">Order DSO0000000001</div>
             <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="pill pill-pkl" id="actPklPill">Picklist: PKL-0000</span>
-              <span class="pill pill-shp" id="actShpPill">Shipment: SHP-0000</span>
+              <span class="pill pill-pkl" id="actPklPill">Picklist: DF0000000001</span>
+              <span class="pill pill-shp" id="actShpPill">Shipment: DS0000000001</span>
               <span class="pill pill-ord" id="actCountPill">0 items</span>
             </div>
           </div>
@@ -124,7 +124,7 @@
         <div class="row">
           <div style="flex:2;min-width:180px;">
             <label>Picklist ID / Order ID / Shipment ID</label>
-            <input id="viewSearch" placeholder="PKL-... / SHP-... / #DF-..." oninput="renderViewPicklists()" />
+            <input id="viewSearch" placeholder="DF0000000001 / DS0000000001 / DSO0000000001" oninput="renderViewPicklists()" />
           </div>
           <div style="flex:1;min-width:130px;">
             <label>Status</label>
@@ -149,10 +149,12 @@
 
     let currentStaff = null;
     let allOrders = [];
+    let orderSeqMap = {};
     let productsMap = {};
     let activeOrder = null;
     let checkedIndexes = new Set();
     let showItems = true;
+    let liveSubscribed = false;
 
     function showMsg(txt, isErr = false) {
       const el = document.getElementById('globalMsg');
@@ -161,13 +163,13 @@
       setTimeout(() => { el.className = 'msg'; }, 4000);
     }
 
-    function shortSuffix(ord) {
-      const raw = String(ord.id || '').replace(/-/g, '').toUpperCase();
-      return raw.length >= 4 ? raw.slice(-4) : raw.padStart(4, '0');
+    function tenDigitsFromOrder(ord) {
+      const seq = orderSeqMap[String(ord.id)] || 1;
+      return String(seq).padStart(10, '0');
     }
-    function pklOf(ord) { return (ord.picklist_id || '').trim() || ('PKL-' + shortSuffix(ord)); }
-    function shpOf(ord) { return (ord.shipment_id || '').trim() || ('SHP-' + shortSuffix(ord)); }
-    function ordTagOf(ord) { return '#DF-' + shortSuffix(ord); }
+    function pklOf(ord) { return (ord.picklist_id || '').trim() || ('DF' + tenDigitsFromOrder(ord)); }
+    function shpOf(ord) { return (ord.shipment_id || '').trim() || ('DS' + tenDigitsFromOrder(ord)); }
+    function ordTagOf(ord) { return 'DSO' + tenDigitsFromOrder(ord); }
 
     async function doLogin() {
       const em = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -195,6 +197,10 @@
       document.getElementById('staffBadge').textContent = currentStaff.name || currentStaff.email;
       switchTab('sbs');
       loadOrders();
+      if (!liveSubscribed) {
+        liveSubscribed = true;
+        sb.channel('deua_packing_live').on('postgres_changes', { event: '*', schema: 'public', table: 'deua_orders' }, () => loadOrders()).subscribe();
+      }
     }
 
     function switchTab(t) {
@@ -209,7 +215,12 @@
         sb.from('deua_orders').select('*').order('created_at', { ascending: false }),
         sb.from('deua_products').select('id,name,image_url')
       ]);
-      if (ordRes.data) allOrders = ordRes.data;
+      if (ordRes.data) {
+        allOrders = ordRes.data;
+        orderSeqMap = {};
+        const total = allOrders.length;
+        allOrders.forEach((o, idx) => { orderSeqMap[String(o.id)] = total - idx; });
+      }
       if (prodRes.data) {
         productsMap = {};
         prodRes.data.forEach(p => {
