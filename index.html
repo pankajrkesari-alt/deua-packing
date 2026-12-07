@@ -245,7 +245,7 @@
       const el = document.getElementById('globalMsg');
       el.textContent = txt;
       el.className = 'msg ' + (isErr ? 'err' : 'ok');
-      setTimeout(() => { el.className = 'msg'; }, 4500);
+      setTimeout(() => { el.className = 'msg'; }, 6500);
     }
 
     function isPendingOrder(ord) {
@@ -384,6 +384,11 @@
           if (info.name) productsInfo[info.name] = info;
         });
       }
+      if (activeBatchId && !getActiveBatch()) {
+        activeBatchId = null;
+        document.getElementById('pklInput').value = '';
+      }
+      renderActivePicklist();
       renderPending();
       renderViewPicklists();
     }
@@ -411,7 +416,7 @@
       box.innerHTML = picklistBatches.map(b => {
         return `<div class="item-row" style="cursor:default;">
           <div>
-            <div style="font-weight:800;font-size:14.5px;">${b.pklId} • ${b.orders.length} Customers • ${b.totalQty} / ${b.maxCap} items</div>
+            <div style="font-weight:800;font-size:14.5px;">${b.pklId} • ${b.orders.length} Customers • ${b.totalQty} items</div>
             <div style="font-size:12.5px;color:#00695c;font-weight:700;">Orders: ${b.orders.map(o => ordTagOf(o)).slice(0, 3).join(', ')}${b.orders.length > 3 ? ' +' + (b.orders.length - 3) + ' more' : ''}</div>
           </div>
           <button class="btn" onclick="openPicklistBatch('${b.pklId}')">Start Pack →</button>
@@ -550,7 +555,24 @@
         return showMsg('Order update error: ' + error.message, true);
       }
 
-      showMsg('🎉 ' + ordTagOf(ord) + ' (' + shp + ') Packed! Invoice nikal raha hai...');
+      ord.status = 'Packed';
+      ord.picklist_id = batch.pklId;
+      ord.shipment_id = shp;
+      buildPicklistBatches();
+      const batchDone = !getActiveBatch();
+      if (batchDone) {
+        activeBatchId = null;
+        document.getElementById('pklInput').value = '';
+      }
+      renderActivePicklist();
+      renderPending();
+      renderViewPicklists();
+
+      if (batchDone) {
+        showMsg('✅ Picklist ' + batch.pklId + ' Complete! Sabhi orders pack ho chuke hain.');
+      } else {
+        showMsg('🎉 ' + ordTagOf(ord) + ' (' + shp + ') Packed! Invoice nikal raha hai...');
+      }
       openInvoiceModal(ord, batch.pklId);
     }
 
@@ -646,7 +668,7 @@
       document.getElementById('actOrderTitle').textContent = 'Picklist: ' + batch.pklId;
       document.getElementById('actPklPill').textContent = 'Picklist: ' + batch.pklId;
       document.getElementById('actOrdersPill').textContent = batch.orders.length + ' Orders';
-      document.getElementById('actCountPill').textContent = totalQty + ' / ' + batch.maxCap + ' items';
+      document.getElementById('actCountPill').textContent = totalQty + ' items';
       document.getElementById('toggleItemsBtn').textContent = showItems ? 'Hide Items' : 'Show Items';
 
       const pct = totalQty ? Math.round((totalScanned / totalQty) * 100) : 100;
@@ -701,7 +723,7 @@
             <div>
               <span class="pill pill-pkl">${b.pklId}</span>
               <span class="pill pill-shp">${b.orders.length} Orders</span>
-              <span class="pill pill-ord">${b.totalQty} / ${b.maxCap} items</span>
+              <span class="pill pill-ord">${b.totalQty} items</span>
             </div>
             <span class="pill pill-st">Pending</span>
           </div>
