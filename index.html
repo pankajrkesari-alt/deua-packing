@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEUA FRESH • PickListSBS Packing Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f3f8f5; color: #1f2937; }
+    header { background: #1b7a2b; color: #fff; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .brand { font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn { background: rgba(255,255,255,0.16); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    .tab-btn.active { background: #fff; color: #1b7a2b; }
+    .btn-out { background: #dc2626; color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+    .container { max-width: 960px; margin: 18px auto; padding: 0 14px 40px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+    .input-group { display: flex; flex-direction: column; gap: 10px; }
+    label { font-size: 12.5px; font-weight: 800; color: #1b7a2b; display: block; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: #1b7a2b; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; }
+    .pill-pkl { background: #fff3e0; color: #e65100; }
+    .pill-shp { background: #e0f2f1; color: #00695c; }
+    .pill-ord { background: #e8f5e9; color: #1b7a2b; }
+    .pill-st { background: #eff6ff; color: #1d4ed8; }
+    .btn { background: #1b7a2b; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13.5px; }
+    .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .btn-outline { background: #fff; color: #1b7a2b; border: 1.5px solid #1b7a2b; padding: 8px 14px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13px; }
+    .item-row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+    .item-row.done { background: #e8f5e9; border-color: #81c784; }
+    .item-row img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
+    .chk { width: 20px; height: 20px; accent-color: #1b7a2b; cursor: pointer; }
+    .progress-wrap { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 10px 0 4px; }
+    .progress-bar { height: 100%; background: #1b7a2b; transition: width 0.2s; }
+    .login-box { max-width: 400px; margin: 60px auto; }
+    .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 12px; display: none; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header id="appHeader" style="display:none;">
+    <div class="brand">📦 DEUA FRESH • Packing</div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSbsBtn" onclick="switchTab('sbs')">PickListSBS</button>
+      <button class="tab-btn" id="tabViewBtn" onclick="switchTab('view')">View Picklists</button>
+    </div>
+    <div class="row">
+      <span id="staffBadge" style="font-size:12.5px;font-weight:700;"></span>
+      <button class="btn-outline" style="padding:6px 10px;" onclick="loadOrders()">↻ Refresh</button>
+      <button class="btn-out" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="globalMsg" class="msg"></div>
+
+    <div id="loginView" class="card login-box">
+      <h2 style="margin-top:0;color:#1b7a2b;">DEUA FRESH • Packing Login</h2>
+      <p style="font-size:13px;color:#64748b;">Apne Owner / Admin / Staff ID aur Password se login karein.</p>
+      <div style="margin-bottom:10px;">
+        <label>Login ID / Email</label>
+        <input id="loginEmail" type="email" placeholder="name@gmail.com" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label>Password</label>
+        <input id="loginPass" type="password" placeholder="••••••" />
+      </div>
+      <button class="btn" style="width:100%;" onclick="doLogin()">Login</button>
+    </div>
+
+    <div id="sbsView" style="display:none;">
+      <div class="card">
+        <div class="input-group">
+          <div>
+            <label>1. Scan / Enter Picklist ID (PKL-...)</label>
+            <div class="row">
+              <input id="pklInput" placeholder="Jaise PKL-9D68 likhkar Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') selectPicklistByInput()" />
+              <button class="btn" onclick="selectPicklistByInput()">Open Picklist</button>
+            </div>
+          </div>
+          <div>
+            <label>2. Scan / Enter Item Name (Auto-Tick)</label>
+            <input id="itemScanInput" placeholder="Saaman ka naam likhkar Enter dabayein..." onkeydown="if(event.key==='Enter') scanItemInActive()" />
+          </div>
+        </div>
+      </div>
+
+      <div id="activePklCard" class="card" style="display:none;">
+        <div class="between">
+          <div>
+            <div style="font-size:17px;font-weight:900;" id="actOrderTitle">Order #DF-0000</div>
+            <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="pill pill-pkl" id="actPklPill">Picklist: PKL-0000</span>
+              <span class="pill pill-shp" id="actShpPill">Shipment: SHP-0000</span>
+              <span class="pill pill-ord" id="actCountPill">0 items</span>
+            </div>
+          </div>
+          <button class="btn-outline" id="toggleItemsBtn" onclick="toggleShowItems()">Hide Items</button>
+        </div>
+        <div style="font-size:12.5px;color:#475569;margin-top:8px;" id="actCustInfo"></div>
+        <div class="progress-wrap"><div class="progress-bar" id="actProgress" style="width:0%;"></div></div>
+        <div style="font-size:12px;font-weight:700;color:#1b7a2b;margin-bottom:10px;" id="actProgressTxt">0 / 0 items packed</div>
+        <div id="actItemsList"></div>
+        <button class="btn" id="markPackedBtn" style="width:100%;margin-top:10px;padding:12px;" onclick="markPacked()" disabled>
+          Mark Packed &amp; Ready
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="between" style="margin-bottom:10px;">
+          <h3 style="margin:0;font-size:15.5px;">Pending Picklists (<span id="pendingCount">0</span>)</h3>
+        </div>
+        <div id="pendingList"></div>
+      </div>
+    </div>
+
+    <div id="viewView" style="display:none;">
+      <div class="card">
+        <div class="row">
+          <div style="flex:2;min-width:180px;">
+            <label>Picklist ID / Order ID / Shipment ID</label>
+            <input id="viewSearch" placeholder="PKL-... / SHP-... / #DF-..." oninput="renderViewPicklists()" />
+          </div>
+          <div style="flex:1;min-width:130px;">
+            <label>Status</label>
+            <select id="viewStatus" onchange="renderViewPicklists()">
+              <option value="All">All</option>
+              <option value="Pending">Pending</option>
+              <option value="Packed">Packed</option>
+              <option value="Out for Delivery">Out for Delivery</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="viewList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://cvbubouqkoladwhemzcf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_gSYtFINdgJzEQwYLJ9M8pg_zxMs6SK5';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentStaff = null;
+    let allOrders = [];
+    let productsMap = {};
+    let activeOrder = null;
+    let checkedIndexes = new Set();
+    let showItems = true;
+
+    function showMsg(txt, isErr = false) {
+      const el = document.getElementById('globalMsg');
+      el.textContent = txt;
+      el.className = 'msg ' + (isErr ? 'err' : 'ok');
+      setTimeout(() => { el.className = 'msg'; }, 4000);
+    }
+
+    function shortSuffix(ord) {
+      const raw = String(ord.id || '').replace(/-/g, '').toUpperCase();
+      return raw.length >= 4 ? raw.slice(-4) : raw.padStart(4, '0');
+    }
+    function pklOf(ord) { return (ord.picklist_id || '').trim() || ('PKL-' + shortSuffix(ord)); }
+    function shpOf(ord) { return (ord.shipment_id || '').trim() || ('SHP-' + shortSuffix(ord)); }
+    function ordTagOf(ord) { return '#DF-' + shortSuffix(ord); }
+
+    async function doLogin() {
+      const em = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const pw = document.getElementById('loginPass').value.trim();
+      if (!em || !pw) return showMsg('Email aur Password daalein.', true);
+      const { data, error } = await sb.from('deua_staff_accounts').select('*').eq('email', em).eq('password', pw).eq('is_active', true);
+      if (error || !data || !data.length) return showMsg('Galat ID/Password ya account band hai.', true);
+      currentStaff = data[0];
+      localStorage.setItem('df_pack_staff', JSON.stringify(currentStaff));
+      enterApp();
+    }
+
+    function logout() {
+      localStorage.removeItem('df_pack_staff');
+      currentStaff = null;
+      document.getElementById('appHeader').style.display = 'none';
+      document.getElementById('sbsView').style.display = 'none';
+      document.getElementById('viewView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+    }
+
+    function enterApp() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('appHeader').style.display = 'flex';
+      document.getElementById('staffBadge').textContent = currentStaff.name || currentStaff.email;
+      switchTab('sbs');
+      loadOrders();
+    }
+
+    function switchTab(t) {
+      document.getElementById('sbsView').style.display = t === 'sbs' ? 'block' : 'none';
+      document.getElementById('viewView').style.display = t === 'view' ? 'block' : 'none';
+      document.getElementById('tabSbsBtn').className = 'tab-btn' + (t === 'sbs' ? ' active' : '');
+      document.getElementById('tabViewBtn').className = 'tab-btn' + (t === 'view' ? ' active' : '');
+    }
+
+    async function loadOrders() {
+      const [ordRes, prodRes] = await Promise.all([
+        sb.from('deua_orders').select('*').order('created_at', { ascending: false }),
+        sb.from('deua_products').select('id,name,image_url')
+      ]);
+      if (ordRes.data) allOrders = ordRes.data;
+      if (prodRes.data) {
+        productsMap = {};
+        prodRes.data.forEach(p => {
+          productsMap[String(p.id)] = p.image_url || '';
+          if (p.name) productsMap[p.name.trim().toLowerCase()] = p.image_url || '';
+        });
+      }
+      renderPending();
+      renderViewPicklists();
+    }
+
+    function thumbOf(item) {
+      if (item.image_url) return item.image_url;
+      if (item.product_id && productsMap[String(item.product_id)]) return productsMap[String(item.product_id)];
+      if (item.name && productsMap[item.name.trim().toLowerCase()]) return productsMap[item.name.trim().toLowerCase()];
+      return '';
+    }
+
+    function renderPending() {
+      const pending = allOrders.filter(o => (o.status || 'Pending').toLowerCase() === 'pending');
+      document.getElementById('pendingCount').textContent = pending.length;
+      const box = document.getElementById('pendingList');
+      if (!pending.length) {
+        box.innerHTML = '<div style="color:#64748b;font-size:13.5px;">Koi Pending Picklist nahi hai — sabhi orders pack ho chuke hain!</div>';
+        return;
+      }
+      box.innerHTML = pending.map(o => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        return `<div class="item-row between" style="cursor:default;">
+          <div>
+            <div style="font-weight:800;font-size:14.5px;">${pklOf(o)} • ${ordTagOf(o)} (${items.length} items)</div>
+            <div style="font-size:12.5px;color:#00695c;font-weight:700;">Shipment: ${shpOf(o)} • ${o.customer_name || ''}</div>
+          </div>
+          <button class="btn" onclick="openPicklist('${o.id}')">Start Pack →</button>
+        </div>`;
+      }).join('');
+    }
+
+    function selectPicklistByInput() {
+      const q = document.getElementById('pklInput').value.trim().toLowerCase();
+      if (!q) return;
+      const found = allOrders.find(o =>
+        pklOf(o).toLowerCase() === q || shpOf(o).toLowerCase() === q || ordTagOf(o).toLowerCase() === q
+      );
+      if (!found) return showMsg('Picklist ID "' + q + '" nahi mili.', true);
+      openPicklist(found.id);
+    }
+
+    function openPicklist(id) {
+      activeOrder = allOrders.find(o => String(o.id) === String(id));
+      if (!activeOrder) return;
+      checkedIndexes = new Set();
+      showItems = true;
+      document.getElementById('pklInput').value = pklOf(activeOrder);
+      document.getElementById('itemScanInput').value = '';
+      document.getElementById('itemScanInput').focus();
+      renderActivePicklist();
+    }
+
+    function toggleShowItems() {
+      showItems = !showItems;
+      document.getElementById('toggleItemsBtn').textContent = showItems ? 'Hide Items' : 'Show Items';
+      document.getElementById('actItemsList').style.display = showItems ? 'block' : 'none';
+    }
+
+    function scanItemInActive() {
+      if (!activeOrder) return showMsg('Pehle upar Picklist ID chunein.', true);
+      const q = document.getElementById('itemScanInput').value.trim().toLowerCase();
+      if (!q) return;
+      const items = Array.isArray(activeOrder.items) ? activeOrder.items : [];
+      const idx = items.findIndex((it, i) => !checkedIndexes.has(i) && (
+        (it.name || '').toLowerCase().includes(q) || String(it.product_id || '').toLowerCase() === q
+      ));
+      if (idx === -1) return showMsg('Item "' + q + '" is Picklist mein nahi mila ya pack ho chuka.', true);
+      checkedIndexes.add(idx);
+      document.getElementById('itemScanInput').value = '';
+      renderActivePicklist();
+    }
+
+    function toggleItem(i) {
+      if (checkedIndexes.has(i)) checkedIndexes.delete(i); else checkedIndexes.add(i);
+      renderActivePicklist();
+    }
+
+    function renderActivePicklist() {
+      if (!activeOrder) return;
+      const items = Array.isArray(activeOrder.items) ? activeOrder.items : [];
+      let totalQty = 0; items.forEach(it => totalQty += (Number(it.qty) || 1));
+      const pkl = pklOf(activeOrder), shp = shpOf(activeOrder);
+
+      document.getElementById('activePklCard').style.display = 'block';
+      document.getElementById('actOrderTitle').textContent = 'Order ID: ' + ordTagOf(activeOrder);
+      document.getElementById('actPklPill').textContent = 'Picklist: ' + pkl;
+      document.getElementById('actShpPill').textContent = 'Shipment: ' + shp;
+      document.getElementById('actCountPill').textContent = items.length + ' items (Qty: ' + totalQty + ') • 1 Shipment';
+      document.getElementById('actCustInfo').textContent = (activeOrder.customer_name || '') + ' • ' + (activeOrder.delivery_address || '');
+      document.getElementById('toggleItemsBtn').textContent = showItems ? 'Hide Items' : 'Show Items';
+
+      const pct = items.length ? Math.round((checkedIndexes.size / items.length) * 100) : 100;
+      document.getElementById('actProgress').style.width = pct + '%';
+      document.getElementById('actProgressTxt').textContent = checkedIndexes.size + ' / ' + items.length + ' items packed (' + pct + '%)';
+
+      const listEl = document.getElementById('actItemsList');
+      listEl.style.display = showItems ? 'block' : 'none';
+      listEl.innerHTML = items.map((it, i) => {
+        const done = checkedIndexes.has(i);
+        const img = thumbOf(it);
+        return `<div class="item-row ${done ? 'done' : ''}" onclick="toggleItem(${i})">
+          <input type="checkbox" class="chk" ${done ? 'checked' : ''} onclick="event.stopPropagation();toggleItem(${i})" />
+          ${img ? `<img src="${img}" alt="" />` : '<div style="width:46px;height:46px;border-radius:8px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;">🥬</div>'}
+          <div style="flex:1;">
+            <div style="font-weight:800;font-size:14px;">${it.name || 'Item'} (${it.pack || '1 unit'}) × ${it.qty || 1}</div>
+            <div style="font-size:12px;color:#00695c;">Shipment: ${shp} • ₹${(Number(it.price || 0) * (Number(it.qty) || 1)).toFixed(0)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const allDone = !items.length || checkedIndexes.size === items.length;
+      const btn = document.getElementById('markPackedBtn');
+      btn.disabled = !allDone;
+      btn.textContent = allDone ? ('Mark Packed & Ready • ' + shp) : ('Pehle sabhi items tick karein (' + checkedIndexes.size + '/' + items.length + ')');
+    }
+
+    async function markPacked() {
+      if (!activeOrder) return;
+      const pkl = pklOf(activeOrder), shp = shpOf(activeOrder);
+      const { error } = await sb.from('deua_orders').update({
+        status: 'Packed', picklist_id: pkl, shipment_id: shp
+      }).eq('id', activeOrder.id);
+      if (error) return showMsg('Error: ' + error.message, true);
+      showMsg('Order Packed! Shipment ' + shp + ' ready hai.');
+      activeOrder = null;
+      document.getElementById('activePklCard').style.display = 'none';
+      document.getElementById('pklInput').value = '';
+      await loadOrders();
+    }
+
+    function renderViewPicklists() {
+      const q = document.getElementById('viewSearch').value.trim().toLowerCase();
+      const st = document.getElementById('viewStatus').value;
+      const list = allOrders.filter(o => {
+        const matchQ = !q || pklOf(o).toLowerCase().includes(q) || shpOf(o).toLowerCase().includes(q) || ordTagOf(o).toLowerCase().includes(q);
+        const matchSt = st === 'All' || (o.status || 'Pending') === st;
+        return matchQ && matchSt;
+      });
+      const box = document.getElementById('viewList');
+      if (!list.length) { box.innerHTML = '<div class="card">Koi Picklist nahi mili.</div>'; return; }
+      box.innerHTML = list.map(o => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        let qSum = 0; items.forEach(it => qSum += (Number(it.qty) || 1));
+        return `<div class="card">
+          <div class="between">
+            <div>
+              <span class="pill pill-pkl">${pklOf(o)}</span>
+              <span class="pill pill-shp">${shpOf(o)} (${items.length} items / ${qSum} qty)</span>
+              <span class="pill pill-ord">${ordTagOf(o)}</span>
+            </div>
+            <span class="pill pill-st">${o.status || 'Pending'}</span>
+          </div>
+          <div style="margin-top:10px;font-size:13px;">
+            ${items.map(it => `<div>• <b>${it.name}</b> (${it.pack || ''}) × ${it.qty || 1}</div>`).join('')}
+          </div>
+          <div style="margin-top:8px;text-align:right;">
+            <button class="btn-outline" onclick="switchTab('sbs');openPicklist('${o.id}')">Open in PickListSBS →</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    const saved = localStorage.getItem('df_pack_staff');
+    if (saved) { try { currentStaff = JSON.parse(saved); enterApp(); } catch(_) {} }
+  </script>
+</body>
+</html>
