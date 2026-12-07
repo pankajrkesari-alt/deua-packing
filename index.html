@@ -79,7 +79,6 @@
     </div>
     <div class="row">
       <span id="staffBadge" style="font-size:12.5px;font-weight:700;"></span>
-      <button class="btn-outline" style="padding:6px 10px;" onclick="downloadPicklistHistory()">⬇️ History CSV</button>
       <button class="btn-outline" style="padding:6px 10px;" onclick="loadOrders()">↻ Refresh</button>
       <button class="btn-out" onclick="logout()">Logout</button>
     </div>
@@ -146,7 +145,7 @@
             <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
               <span class="pill pill-pkl" id="actPklPill">Picklist: DFP0000000001</span>
               <span class="pill pill-shp" id="actOrdersPill">0 Orders</span>
-              <span class="pill pill-ord" id="actCountPill">0 / 40 items</span>
+              <span class="pill pill-ord" id="actCountPill">0 items</span>
             </div>
           </div>
           <button class="btn-outline" id="toggleItemsBtn" onclick="toggleShowItems()">Hide Items</button>
@@ -186,9 +185,31 @@
     <div id="shipmentView" style="display:none;">
       <div class="card">
         <label>Paste / Enter Shipment ID (DFS...)</label>
-        <div class="row">
+        <div class="row" style="margin-bottom:10px;">
           <input id="shpSearch" placeholder="Jaise DFS0000000012 paste karein..." style="flex:1;" oninput="renderViewShipment()" onkeydown="if(event.key==='Enter') renderViewShipment()" />
           <button class="btn" onclick="renderViewShipment()">Check Status</button>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <div style="flex:1;min-width:160px;">
+            <label>From Date &amp; Time</label>
+            <input id="shpFromDt" type="datetime-local" onchange="renderViewShipment()" />
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <label>To Date &amp; Time</label>
+            <input id="shpToDt" type="datetime-local" onchange="renderViewShipment()" />
+          </div>
+        </div>
+        <div class="row">
+          <select id="shpStatusFilter" style="flex:1;min-width:160px;" onchange="renderViewShipment()">
+            <option value="All">All Shipments (Created / Pending / Packed)</option>
+            <option value="Created">Created (Order Pending)</option>
+            <option value="Pending">Pending (Picklist Created)</option>
+            <option value="Packed">Packed &amp; Ready</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered">Complete (Delivered)</option>
+          </select>
+          <button class="btn-outline" onclick="clearShipmentFilters()">Clear</button>
+          <button class="btn" onclick="downloadShipmentsCsv()">⬇️ Download Shipments CSV</button>
         </div>
       </div>
       <div id="shipmentResult"></div>
@@ -779,19 +800,90 @@
       return { text: 'Created (Order Pending)', bg: '#fff3e0', fg: '#e65100' };
     }
 
+    function clearShipmentFilters() {
+      document.getElementById('shpSearch').value = '';
+      document.getElementById('shpFromDt').value = '';
+      document.getElementById('shpToDt').value = '';
+      document.getElementById('shpStatusFilter').value = 'All';
+      renderViewShipment();
+    }
+
+    function getFilteredShipments() {
+      const q = (document.getElementById('shpSearch')?.value || '').trim().toLowerCase();
+      const sf = document.getElementById('shpStatusFilter')?.value || 'All';
+      const fromVal = document.getElementById('shpFromDt')?.value || '';
+      const toVal = document.getElementById('shpToDt')?.value || '';
+      const fromMs = fromVal ? new Date(fromVal).getTime() : null;
+      const toMs = toVal ? new Date(toVal).getTime() : null;
+
+      return allOrders.filter(o => {
+        const matchQ = !q ||
+          shpOf(o).toLowerCase().includes(q) ||
+          ordTagOf(o).toLowerCase().includes(q) ||
+          ((o.picklist_id || '').trim().toLowerCase().includes(q));
+        if (!matchQ) return false;
+
+        if (fromMs !== null || toMs !== null) {
+          const ordMs = o.created_at ? new Date(o.created_at).getTime() : 0;
+          if (fromMs !== null && ordMs < fromMs) return false;
+          if (toMs !== null && ordMs > toMs) return false;
+        }
+
+        if (sf === 'All') return true;
+        const stText = shipmentStatusLabel(o).text.toLowerCase();
+        if (sf === 'Created') return stText.startsWith('created');
+        if (sf === 'Pending') return stText.startsWith('pending');
+        if (sf === 'Packed') return stText.startsWith('packed');
+        if (sf === 'Out for Delivery') return stText.startsWith('out for delivery');
+        if (sf === 'Delivered') return stText.startsWith('complete');
+        return true;
+      });
+    }
+
+    function downloadShipmentsCsv() {
+      const list = getFilteredShipments();
+      if (!list.length) return showMsg('Download karne ke liye koi shipment nahi mili.', true);
+      const header = ['Shipment ID', 'Order ID', 'Picklist ID', 'Shipment Status', 'Items', 'Total Qty', 'Created At'];
+      const lines = [header.map(csvCell).join(',')];
+      list.forEach(o => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        const itemsText = items.map(it => `${it.name || 'Item'} (${it.pack || ''}) x ${it.qty || 1}`).join(' | ');
+        const pkl = (o.picklist_id || '').trim() || 'Not Assigned';
+        const row = [
+          shpOf(o),
+          ordTagOf(o),
+          pkl,
+          shipmentStatusLabel(o).text,
+          itemsText,
+          orderQtySum(o),
+          o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : ''
+        ];
+        lines.push(row.map(csvCell).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'deua_shipments_' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showMsg(list.length + ' Shipments CSV download ho gayi!');
+    }
+
     function renderViewShipment() {
       const box = document.getElementById('shipmentResult');
       if (!box) return;
       const q = (document.getElementById('shpSearch')?.value || '').trim().toLowerCase();
-      if (!q) {
-        box.innerHTML = '<div class="card" style="color:#64748b;font-size:13.5px;">Upar <b>Shipment ID (DFS...)</b> paste ya type karein — turant dikh jayega ki shipment <b>Created</b> hai, <b>Pending</b> hai, ya <b>Complete</b> hai.</div>';
+      const sf = document.getElementById('shpStatusFilter')?.value || 'All';
+      const fromVal = document.getElementById('shpFromDt')?.value || '';
+      const toVal = document.getElementById('shpToDt')?.value || '';
+      if (!q && sf === 'All' && !fromVal && !toVal) {
+        box.innerHTML = '<div class="card" style="color:#64748b;font-size:13.5px;">Upar <b>Shipment ID (DFS...)</b>, <b>Date &amp; Time</b> ya <b>Status</b> chunein — aur <b>⬇️ Download Shipments CSV</b> se download karein.</div>';
         return;
       }
-      const matches = allOrders.filter(o =>
-        shpOf(o).toLowerCase().includes(q) ||
-        ordTagOf(o).toLowerCase().includes(q) ||
-        ((o.picklist_id || '').trim().toLowerCase().includes(q))
-      );
+      const matches = getFilteredShipments();
       if (!matches.length) {
         box.innerHTML = '<div class="card" style="color:#991b1b;font-weight:700;">Koi Shipment "' + q + '" nahi mili.</div>';
         return;
@@ -811,11 +903,7 @@
             </div>
             <span class="pill" style="background:${stInfo.bg};color:${stInfo.fg};">${stInfo.text}</span>
           </div>
-          <div style="margin-top:10px;font-size:13px;color:#475569;">
-            <b>Customer:</b> ${o.customer_name || ''} (${o.customer_phone || ''})<br/>
-            <b>Address:</b> ${o.delivery_address || ''}<br/>
-            <b>Payment:</b> ${o.payment_method || 'COD'} (${o.payment_status || 'Pending'}) • <b>Total:</b> ₹${o.total_amount || 0}
-          </div>
+
           <div style="margin-top:10px;font-size:13px;">
             ${items.map(it => {
               const img = thumbOf(it);
@@ -867,7 +955,7 @@
           orderQtySum(o),
           o.total_amount || 0,
           (o.payment_method || 'COD') + ' (' + (o.payment_status || 'Pending') + ')',
-          o.created_at || ''
+          o.created_at ? new Date(o.created_at).toLocaleString('en-IN') : ''
         ];
         lines.push(row.map(csvCell).join(','));
       });
