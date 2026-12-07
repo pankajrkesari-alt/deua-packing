@@ -87,8 +87,19 @@
   <div class="container">
     <div id="globalMsg" class="msg"></div>
 
+    <!-- SAFE GATE -->
+    <div id="safeGateView" class="card login-box">
+      <h2 style="margin-top:0;color:#1b7a2b;">🔒 DEUA FRESH • Safe SBS Access</h2>
+      <p style="font-size:13px;color:#64748b;">Portal kholne ke liye apna Safe Access Code type karein:</p>
+      <div style="margin-bottom:14px;">
+        <label>Access Code</label>
+        <input id="safeCodeInput" type="password" placeholder="Access code type karein..." onkeydown="if(event.key==='Enter') unlockSafeGate()" />
+      </div>
+      <button class="btn" style="width:100%;" onclick="unlockSafeGate()">Open Portal →</button>
+    </div>
+
     <!-- LOGIN -->
-    <div id="loginView" class="card login-box">
+    <div id="loginView" class="card login-box" style="display:none;">
       <h2 style="margin-top:0;color:#1b7a2b;">DEUA FRESH • Packing Login</h2>
       <p style="font-size:13px;color:#64748b;">Apne Owner / Admin / Staff ID aur Password se login karein.</p>
       <div style="margin-bottom:10px;">
@@ -973,8 +984,31 @@
       showMsg('Picklist history file (' + source.length + ' records) download ho gayi!');
     }
 
-    const saved = localStorage.getItem('df_pack_staff');
-    if (saved) { try { currentStaff = JSON.parse(saved); enterApp(); } catch(_) {} }
+    const SAFE_ACCESS_CODE = 'deua-fresh-sbs';
+
+    function unlockSafeGate() {
+      const val = (document.getElementById('safeCodeInput').value || '').trim();
+      if (val !== SAFE_ACCESS_CODE) {
+        return showMsg('❌ Galat Access Code! Sahi code type karein.', true);
+      }
+      sessionStorage.setItem('df_sbs_unlocked', '1');
+      document.getElementById('safeGateView').style.display = 'none';
+      const saved = localStorage.getItem('df_pack_staff');
+      if (saved) {
+        try { currentStaff = JSON.parse(saved); enterApp(); return; } catch(_) {}
+      }
+      document.getElementById('loginView').style.display = 'block';
+    }
+
+    if (sessionStorage.getItem('df_sbs_unlocked') === '1') {
+      document.getElementById('safeGateView').style.display = 'none';
+      const saved = localStorage.getItem('df_pack_staff');
+      if (saved) {
+        try { currentStaff = JSON.parse(saved); enterApp(); } catch(_) { document.getElementById('loginView').style.display = 'block'; }
+      } else {
+        document.getElementById('loginView').style.display = 'block';
+      }
+    }
   </script>
 </body>
 </html>
