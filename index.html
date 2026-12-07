@@ -27,19 +27,32 @@
     .pill-shp { background: #e0f2f1; color: #00695c; }
     .pill-ord { background: #e8f5e9; color: #1b7a2b; }
     .pill-st { background: #eff6ff; color: #1d4ed8; }
+    .pill-ean { background: #f1f5f9; color: #334155; font-family: monospace; }
     .btn { background: #1b7a2b; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13.5px; }
     .btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .btn-outline { background: #fff; color: #1b7a2b; border: 1.5px solid #1b7a2b; padding: 8px 14px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13px; }
-    .item-row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
-    .item-row.done { background: #e8f5e9; border-color: #81c784; }
-    .item-row img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
-    .chk { width: 20px; height: 20px; accent-color: #1b7a2b; cursor: pointer; }
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1.5px solid #e5e7eb; border-radius: 12px; margin-bottom: 8px; }
+    .item-row.done { background: #e8f5e9; border-color: #22c55e; }
+    .item-row.partial { background: #fffbeb; border-color: #f59e0b; }
+    .img-box { position: relative; width: 58px; height: 58px; flex-shrink: 0; border-radius: 10px; border: 2px solid #e2e8f0; background: #f8fafc; overflow: visible; }
+    .item-row.done .img-box { border-color: #16a34a; box-shadow: 0 0 0 2px rgba(22,163,74,0.2); }
+    .img-box img { width: 100%; height: 100%; border-radius: 8px; object-fit: cover; display: block; }
+    .img-fallback { width: 100%; height: 100%; border-radius: 8px; background: #e8f5e9; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .green-tick { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+    .qty-badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-weight: 900; font-size: 12.5px; background: #f1f5f9; color: #334155; }
+    .item-row.done .qty-badge { background: #16a34a; color: #fff; }
+    .item-row.partial .qty-badge { background: #f59e0b; color: #fff; }
+    .view-item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #e5e7eb; }
+    .view-item-row:last-child { border-bottom: none; }
+    .view-item-img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: #f1f5f9; flex-shrink: 0; border: 1px solid #e2e8f0; }
     .progress-wrap { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 10px 0 4px; }
     .progress-bar { height: 100%; background: #1b7a2b; transition: width 0.2s; }
     .login-box { max-width: 400px; margin: 60px auto; }
-    .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 12px; display: none; }
-    .msg.ok { display: block; background: #dcfce7; color: #166534; }
-    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .msg { padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 800; margin-bottom: 12px; display: none; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; border: 1.5px solid #fca5a5; }
+    #camWrap { display: none; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
+    #camVideo { width: 100%; max-height: 240px; object-fit: cover; display: block; }
   </style>
 </head>
 <body>
@@ -59,6 +72,7 @@
   <div class="container">
     <div id="globalMsg" class="msg"></div>
 
+    <!-- LOGIN -->
     <div id="loginView" class="card login-box">
       <h2 style="margin-top:0;color:#1b7a2b;">DEUA FRESH • Packing Login</h2>
       <p style="font-size:13px;color:#64748b;">Apne Owner / Admin / Staff ID aur Password se login karein.</p>
@@ -73,30 +87,42 @@
       <button class="btn" style="width:100%;" onclick="doLogin()">Login</button>
     </div>
 
+    <!-- TAB 1: PICKLIST SBS -->
     <div id="sbsView" style="display:none;">
       <div class="card">
         <div class="input-group">
           <div>
-            <label>1. Scan / Enter Picklist ID (DF0000000001...)</label>
+            <label>1. Scan / Enter Picklist ID (DFP...)</label>
             <div class="row">
-              <input id="pklInput" placeholder="Jaise DF0000000001 likhkar Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') selectPicklistByInput()" />
+              <input id="pklInput" placeholder="Jaise DFP0000000001 likhkar Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') selectPicklistByInput()" />
               <button class="btn" onclick="selectPicklistByInput()">Open Picklist</button>
             </div>
           </div>
           <div>
-            <label>2. Scan / Enter Item Name (Auto-Tick)</label>
-            <input id="itemScanInput" placeholder="Saaman ka naam likhkar Enter dabayein..." onkeydown="if(event.key==='Enter') scanItemInActive()" />
+            <label>2. Scan Item EAN Barcode (Har Qty 1-1 karke scan karein)</label>
+            <div class="row">
+              <input id="itemScanInput" placeholder="EAN Barcode scan karein aur Enter dabayein..." style="flex:1;" onkeydown="if(event.key==='Enter') scanItemInActive()" />
+              <button class="btn-outline" id="camBtn" onclick="toggleCameraScan()">📷 Camera Scan</button>
+            </div>
+            <div id="camWrap">
+              <video id="camVideo" playsinline muted></video>
+              <div style="padding:8px 12px;background:#111827;color:#fff;font-size:12px;display:flex;justify-content:space-between;align-items:center;">
+                <span>Barcode ko camera ke saamne rakhein...</span>
+                <button class="btn-out" style="padding:4px 10px;" onclick="stopCameraScan()">Band Karein</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
+      <!-- ACTIVE PICKLIST -->
       <div id="activePklCard" class="card" style="display:none;">
         <div class="between">
           <div>
-            <div style="font-size:17px;font-weight:900;" id="actOrderTitle">Order DSO0000000001</div>
+            <div style="font-size:17px;font-weight:900;" id="actOrderTitle">Order ID: DFO0000000001</div>
             <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="pill pill-pkl" id="actPklPill">Picklist: DF0000000001</span>
-              <span class="pill pill-shp" id="actShpPill">Shipment: DS0000000001</span>
+              <span class="pill pill-pkl" id="actPklPill">Picklist: DFP0000000001</span>
+              <span class="pill pill-shp" id="actShpPill">Shipment: DFS0000000001</span>
               <span class="pill pill-ord" id="actCountPill">0 items</span>
             </div>
           </div>
@@ -104,13 +130,16 @@
         </div>
         <div style="font-size:12.5px;color:#475569;margin-top:8px;" id="actCustInfo"></div>
         <div class="progress-wrap"><div class="progress-bar" id="actProgress" style="width:0%;"></div></div>
-        <div style="font-size:12px;font-weight:700;color:#1b7a2b;margin-bottom:10px;" id="actProgressTxt">0 / 0 items packed</div>
+        <div style="font-size:12px;font-weight:700;color:#1b7a2b;margin-bottom:10px;" id="actProgressTxt">0 / 0 qty scanned</div>
+
         <div id="actItemsList"></div>
+
         <button class="btn" id="markPackedBtn" style="width:100%;margin-top:10px;padding:12px;" onclick="markPacked()" disabled>
           Mark Packed &amp; Ready
         </button>
       </div>
 
+      <!-- PENDING PICKLISTS -->
       <div class="card">
         <div class="between" style="margin-bottom:10px;">
           <h3 style="margin:0;font-size:15.5px;">Pending Picklists (<span id="pendingCount">0</span>)</h3>
@@ -119,22 +148,13 @@
       </div>
     </div>
 
+    <!-- TAB 2: VIEW PICKLISTS (ONLY PENDING) -->
     <div id="viewView" style="display:none;">
       <div class="card">
         <div class="row">
-          <div style="flex:2;min-width:180px;">
-            <label>Picklist ID / Order ID / Shipment ID</label>
-            <input id="viewSearch" placeholder="DF0000000001 / DS0000000001 / DSO0000000001" oninput="renderViewPicklists()" />
-          </div>
-          <div style="flex:1;min-width:130px;">
-            <label>Status</label>
-            <select id="viewStatus" onchange="renderViewPicklists()">
-              <option value="All">All</option>
-              <option value="Pending">Pending</option>
-              <option value="Packed">Packed</option>
-              <option value="Out for Delivery">Out for Delivery</option>
-              <option value="Delivered">Delivered</option>
-            </select>
+          <div style="flex:1;min-width:220px;">
+            <label>Search Pending Picklist (DFP... / DFS... / DFO...)</label>
+            <input id="viewSearch" placeholder="DFP... / DFS... / DFO..." oninput="renderViewPicklists()" />
           </div>
         </div>
       </div>
@@ -150,11 +170,31 @@
     let currentStaff = null;
     let allOrders = [];
     let orderSeqMap = {};
-    let productsMap = {};
+    let productsInfo = {};
+    let allProductsList = [];
     let activeOrder = null;
-    let checkedIndexes = new Set();
+    let scannedCounts = {};
     let showItems = true;
-    let liveSubscribed = false;
+    let ordersChannel = null;
+    let camStream = null;
+    let camTimer = null;
+    let lastCamCode = '';
+    let lastCamAt = 0;
+
+    function beep(ok = true) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = ok ? 'sine' : 'sawtooth';
+        osc.frequency.value = ok ? 880 : 220;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (ok ? 0.12 : 0.28));
+      } catch (_) {}
+    }
 
     function showMsg(txt, isErr = false) {
       const el = document.getElementById('globalMsg');
@@ -163,13 +203,39 @@
       setTimeout(() => { el.className = 'msg'; }, 4000);
     }
 
-    function tenDigitsFromOrder(ord) {
-      const seq = orderSeqMap[String(ord.id)] || 1;
-      return String(seq).padStart(10, '0');
+    function isPendingOrder(ord) {
+      return (ord.status || 'Pending').trim().toLowerCase() === 'pending';
     }
-    function pklOf(ord) { return (ord.picklist_id || '').trim() || ('DF' + tenDigitsFromOrder(ord)); }
-    function shpOf(ord) { return (ord.shipment_id || '').trim() || ('DS' + tenDigitsFromOrder(ord)); }
-    function ordTagOf(ord) { return 'DSO' + tenDigitsFromOrder(ord); }
+
+    function buildOrderSeqMap(orders) {
+      orderSeqMap = {};
+      const asc = [...orders].sort((a, b) => {
+        const ta = new Date(a.created_at || 0).getTime();
+        const tb = new Date(b.created_at || 0).getTime();
+        if (ta !== tb) return ta - tb;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+      asc.forEach((ord, idx) => {
+        orderSeqMap[String(ord.id)] = String(idx + 1).padStart(10, '0');
+      });
+    }
+
+    function tenDigitsFromOrder(ord) {
+      const key = String(ord.id || '');
+      return orderSeqMap[key] || '0000000001';
+    }
+
+    function pklOf(ord) {
+      const saved = (ord.picklist_id || '').trim();
+      return /^DFP\d{10}$/.test(saved) ? saved : ('DFP' + tenDigitsFromOrder(ord));
+    }
+    function shpOf(ord) {
+      const saved = (ord.shipment_id || '').trim();
+      return /^DFS\d{10}$/.test(saved) ? saved : ('DFS' + tenDigitsFromOrder(ord));
+    }
+    function ordTagOf(ord) {
+      return 'DFO' + tenDigitsFromOrder(ord);
+    }
 
     async function doLogin() {
       const em = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -183,8 +249,10 @@
     }
 
     function logout() {
+      stopCameraScan();
       localStorage.removeItem('df_pack_staff');
       currentStaff = null;
+      if (ordersChannel) { sb.removeChannel(ordersChannel); ordersChannel = null; }
       document.getElementById('appHeader').style.display = 'none';
       document.getElementById('sbsView').style.display = 'none';
       document.getElementById('viewView').style.display = 'none';
@@ -197,13 +265,21 @@
       document.getElementById('staffBadge').textContent = currentStaff.name || currentStaff.email;
       switchTab('sbs');
       loadOrders();
-      if (!liveSubscribed) {
-        liveSubscribed = true;
-        sb.channel('deua_packing_live').on('postgres_changes', { event: '*', schema: 'public', table: 'deua_orders' }, () => loadOrders()).subscribe();
-      }
+      startRealtime();
+    }
+
+    function startRealtime() {
+      if (ordersChannel) return;
+      ordersChannel = sb
+        .channel('deua_packing_orders_live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deua_orders' }, () => {
+          loadOrders();
+        })
+        .subscribe();
     }
 
     function switchTab(t) {
+      if (t !== 'sbs') stopCameraScan();
       document.getElementById('sbsView').style.display = t === 'sbs' ? 'block' : 'none';
       document.getElementById('viewView').style.display = t === 'view' ? 'block' : 'none';
       document.getElementById('tabSbsBtn').className = 'tab-btn' + (t === 'sbs' ? ' active' : '');
@@ -213,34 +289,45 @@
     async function loadOrders() {
       const [ordRes, prodRes] = await Promise.all([
         sb.from('deua_orders').select('*').order('created_at', { ascending: false }),
-        sb.from('deua_products').select('id,name,image_url')
+        sb.from('deua_products').select('*')
       ]);
       if (ordRes.data) {
         allOrders = ordRes.data;
-        orderSeqMap = {};
-        const total = allOrders.length;
-        allOrders.forEach((o, idx) => { orderSeqMap[String(o.id)] = total - idx; });
+        buildOrderSeqMap(allOrders);
       }
       if (prodRes.data) {
-        productsMap = {};
+        productsInfo = {};
+        allProductsList = [];
         prodRes.data.forEach(p => {
-          productsMap[String(p.id)] = p.image_url || '';
-          if (p.name) productsMap[p.name.trim().toLowerCase()] = p.image_url || '';
+          const info = {
+            name: (p.name || '').trim().toLowerCase(),
+            img: p.image_url || p.img || p.image || '',
+            ean: String(p.ean || p.barcode || p.ean_code || '').trim()
+          };
+          allProductsList.push(info);
+          productsInfo[String(p.id)] = info;
+          if (info.name) productsInfo[info.name] = info;
         });
       }
       renderPending();
       renderViewPicklists();
     }
 
-    function thumbOf(item) {
-      if (item.image_url) return item.image_url;
-      if (item.product_id && productsMap[String(item.product_id)]) return productsMap[String(item.product_id)];
-      if (item.name && productsMap[item.name.trim().toLowerCase()]) return productsMap[item.name.trim().toLowerCase()];
-      return '';
+    function infoOf(item) {
+      if (item.product_id && productsInfo[String(item.product_id)]) return productsInfo[String(item.product_id)];
+      const nm = (item.name || '').trim().toLowerCase();
+      if (nm && productsInfo[nm]) return productsInfo[nm];
+      if (nm) {
+        const fuzzy = allProductsList.find(p => p.name && (p.name.includes(nm) || nm.includes(p.name)));
+        if (fuzzy) return fuzzy;
+      }
+      return { img: '', ean: '' };
     }
+    function thumbOf(item) { return item.image_url || item.img || item.image || infoOf(item).img || ''; }
+    function eanOf(item) { return String(item.ean || item.barcode || infoOf(item).ean || '').trim(); }
 
     function renderPending() {
-      const pending = allOrders.filter(o => (o.status || 'Pending').toLowerCase() === 'pending');
+      const pending = allOrders.filter(isPendingOrder);
       document.getElementById('pendingCount').textContent = pending.length;
       const box = document.getElementById('pendingList');
       if (!pending.length) {
@@ -249,9 +336,10 @@
       }
       box.innerHTML = pending.map(o => {
         const items = Array.isArray(o.items) ? o.items : [];
-        return `<div class="item-row between" style="cursor:default;">
+        let qSum = 0; items.forEach(it => qSum += (Number(it.qty) || 1));
+        return `<div class="item-row" style="cursor:default;">
           <div>
-            <div style="font-weight:800;font-size:14.5px;">${pklOf(o)} • ${ordTagOf(o)} (${items.length} items)</div>
+            <div style="font-weight:800;font-size:14.5px;">${pklOf(o)} • ${ordTagOf(o)} (${items.length} items / ${qSum} qty)</div>
             <div style="font-size:12.5px;color:#00695c;font-weight:700;">Shipment: ${shpOf(o)} • ${o.customer_name || ''}</div>
           </div>
           <button class="btn" onclick="openPicklist('${o.id}')">Start Pack →</button>
@@ -266,13 +354,16 @@
         pklOf(o).toLowerCase() === q || shpOf(o).toLowerCase() === q || ordTagOf(o).toLowerCase() === q
       );
       if (!found) return showMsg('Picklist ID "' + q + '" nahi mili.', true);
+      if (!isPendingOrder(found)) return showMsg('Yeh order Pending nahi hai (Status: ' + (found.status || '') + ').', true);
       openPicklist(found.id);
     }
 
     function openPicklist(id) {
-      activeOrder = allOrders.find(o => String(o.id) === String(id));
-      if (!activeOrder) return;
-      checkedIndexes = new Set();
+      const ord = allOrders.find(o => String(o.id) === String(id));
+      if (!ord) return;
+      if (!isPendingOrder(ord)) return showMsg('Yeh order Pending nahi hai (Status: ' + (ord.status || '') + ').', true);
+      activeOrder = ord;
+      scannedCounts = {};
       showItems = true;
       document.getElementById('pklInput').value = pklOf(activeOrder);
       document.getElementById('itemScanInput').value = '';
@@ -286,66 +377,172 @@
       document.getElementById('actItemsList').style.display = showItems ? 'block' : 'none';
     }
 
-    function scanItemInActive() {
+    function scanItemInActive(rawCode) {
       if (!activeOrder) return showMsg('Pehle upar Picklist ID chunein.', true);
-      const q = document.getElementById('itemScanInput').value.trim().toLowerCase();
-      if (!q) return;
+      const inp = document.getElementById('itemScanInput');
+      const code = String(rawCode !== undefined ? rawCode : inp.value).trim();
+      inp.value = '';
+      inp.focus();
+      if (!code) return;
+
+      const q = code.toLowerCase();
       const items = Array.isArray(activeOrder.items) ? activeOrder.items : [];
-      const idx = items.findIndex((it, i) => !checkedIndexes.has(i) && (
-        (it.name || '').toLowerCase().includes(q) || String(it.product_id || '').toLowerCase() === q
-      ));
-      if (idx === -1) return showMsg('Item "' + q + '" is Picklist mein nahi mila ya pack ho chuka.', true);
-      checkedIndexes.add(idx);
-      document.getElementById('itemScanInput').value = '';
+
+      const eanMatches = [];
+      items.forEach((it, i) => {
+        const ean = eanOf(it).toLowerCase();
+        if (ean && ean === q) eanMatches.push(i);
+      });
+
+      let matchedIndexes = eanMatches;
+
+      if (!matchedIndexes.length) {
+        items.forEach((it, i) => {
+          const ean = eanOf(it);
+          if (!ean) {
+            const pid = String(it.product_id || '').toLowerCase();
+            const nm = (it.name || '').toLowerCase();
+            if ((pid && pid === q) || (nm && nm === q)) matchedIndexes.push(i);
+          }
+        });
+      }
+
+      if (!matchedIndexes.length) {
+        beep(false);
+        return showMsg('❌ GALAT ITEM! Barcode "' + code + '" is Picklist mein nahi hai.', true);
+      }
+
+      const openIdx = matchedIndexes.find(i => (scannedCounts[i] || 0) < (Number(items[i].qty) || 1));
+      if (openIdx === undefined) {
+        const nm = items[matchedIndexes[0]].name || 'Item';
+        const tgt = Number(items[matchedIndexes[0]].qty) || 1;
+        beep(false);
+        return showMsg('⚠️ "' + nm + '" poora (' + tgt + '/' + tgt + ') scan ho chuka hai! Extra pack na karein.', true);
+      }
+
+      scannedCounts[openIdx] = (scannedCounts[openIdx] || 0) + 1;
+      const cur = scannedCounts[openIdx];
+      const tgt = Number(items[openIdx].qty) || 1;
+      beep(true);
+      showMsg('✅ ' + (items[openIdx].name || 'Item') + ' (' + cur + '/' + tgt + ' scanned)');
       renderActivePicklist();
     }
 
-    function toggleItem(i) {
-      if (checkedIndexes.has(i)) checkedIndexes.delete(i); else checkedIndexes.add(i);
-      renderActivePicklist();
+    function manualPlusOne(i) {
+      if (!activeOrder) return;
+      const items = Array.isArray(activeOrder.items) ? activeOrder.items : [];
+      const it = items[i];
+      if (!it || eanOf(it)) return;
+      const tgt = Number(it.qty) || 1;
+      const cur = scannedCounts[i] || 0;
+      if (cur < tgt) {
+        scannedCounts[i] = cur + 1;
+        beep(true);
+        renderActivePicklist();
+      }
+    }
+
+    async function toggleCameraScan() {
+      if (camStream) return stopCameraScan();
+      if (!('BarcodeDetector' in window)) {
+        return showMsg('Is browser mein Camera BarcodeDetector supported nahi hai — EAN box mein scan/type karein.', true);
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('camVideo');
+        video.srcObject = camStream;
+        await video.play();
+        document.getElementById('camWrap').style.display = 'block';
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+        camTimer = setInterval(async () => {
+          if (!camStream || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length) {
+              const val = (codes[0].rawValue || '').trim();
+              const now = Date.now();
+              if (val && (val !== lastCamCode || now - lastCamAt > 1400)) {
+                lastCamCode = val;
+                lastCamAt = now;
+                scanItemInActive(val);
+              }
+            }
+          } catch (_) {}
+        }, 350);
+      } catch (e) {
+        showMsg('Camera start nahi ho paya: ' + e.message, true);
+      }
+    }
+
+    function stopCameraScan() {
+      if (camTimer) { clearInterval(camTimer); camTimer = null; }
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      const wrap = document.getElementById('camWrap');
+      if (wrap) wrap.style.display = 'none';
     }
 
     function renderActivePicklist() {
       if (!activeOrder) return;
       const items = Array.isArray(activeOrder.items) ? activeOrder.items : [];
-      let totalQty = 0; items.forEach(it => totalQty += (Number(it.qty) || 1));
+      let totalQty = 0, totalScanned = 0;
+      items.forEach((it, i) => {
+        const tgt = Number(it.qty) || 1;
+        totalQty += tgt;
+        totalScanned += Math.min(scannedCounts[i] || 0, tgt);
+      });
       const pkl = pklOf(activeOrder), shp = shpOf(activeOrder);
 
       document.getElementById('activePklCard').style.display = 'block';
       document.getElementById('actOrderTitle').textContent = 'Order ID: ' + ordTagOf(activeOrder);
       document.getElementById('actPklPill').textContent = 'Picklist: ' + pkl;
       document.getElementById('actShpPill').textContent = 'Shipment: ' + shp;
-      document.getElementById('actCountPill').textContent = items.length + ' items (Qty: ' + totalQty + ') • 1 Shipment';
+      document.getElementById('actCountPill').textContent = items.length + ' items (' + totalQty + ' qty) • 1 Shipment';
       document.getElementById('actCustInfo').textContent = (activeOrder.customer_name || '') + ' • ' + (activeOrder.delivery_address || '');
       document.getElementById('toggleItemsBtn').textContent = showItems ? 'Hide Items' : 'Show Items';
 
-      const pct = items.length ? Math.round((checkedIndexes.size / items.length) * 100) : 100;
+      const pct = totalQty ? Math.round((totalScanned / totalQty) * 100) : 100;
       document.getElementById('actProgress').style.width = pct + '%';
-      document.getElementById('actProgressTxt').textContent = checkedIndexes.size + ' / ' + items.length + ' items packed (' + pct + '%)';
+      document.getElementById('actProgressTxt').textContent = totalScanned + ' / ' + totalQty + ' qty scanned (' + pct + '%)';
 
       const listEl = document.getElementById('actItemsList');
       listEl.style.display = showItems ? 'block' : 'none';
       listEl.innerHTML = items.map((it, i) => {
-        const done = checkedIndexes.has(i);
+        const tgt = Number(it.qty) || 1;
+        const cur = Math.min(scannedCounts[i] || 0, tgt);
+        const done = cur >= tgt;
+        const partial = cur > 0 && cur < tgt;
         const img = thumbOf(it);
-        return `<div class="item-row ${done ? 'done' : ''}" onclick="toggleItem(${i})">
-          <input type="checkbox" class="chk" ${done ? 'checked' : ''} onclick="event.stopPropagation();toggleItem(${i})" />
-          ${img ? `<img src="${img}" alt="" />` : '<div style="width:46px;height:46px;border-radius:8px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;">🥬</div>'}
-          <div style="flex:1;">
-            <div style="font-weight:800;font-size:14px;">${it.name || 'Item'} (${it.pack || '1 unit'}) × ${it.qty || 1}</div>
-            <div style="font-size:12px;color:#00695c;">Shipment: ${shp} • ₹${(Number(it.price || 0) * (Number(it.qty) || 1)).toFixed(0)}</div>
+        const ean = eanOf(it);
+        return `<div class="item-row ${done ? 'done' : (partial ? 'partial' : '')}">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;font-size:14.5px;">${it.name || 'Item'} (${it.pack || '1 unit'}) × ${tgt}</div>
+            <div style="font-size:12px;color:#00695c;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span>Shipment: ${shp} • ₹${(Number(it.price || 0) * tgt).toFixed(0)}</span>
+              ${ean ? `<span class="pill pill-ean">EAN: ${ean}</span>` : '<span class="pill pill-ean">No EAN</span>'}
+            </div>
+            <div style="margin-top:6px;display:flex;align-items:center;gap:8px;">
+              <span class="qty-badge">${cur} / ${tgt} scanned</span>
+              ${(!ean && !done) ? `<button class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="manualPlusOne(${i})">+1</button>` : ''}
+            </div>
+          </div>
+          <div class="img-box">
+            ${img
+              ? `<img src="${img}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="img-fallback" style="display:none;">🥬</div>`
+              : '<div class="img-fallback">🥬</div>'}
+            ${done ? '<div class="green-tick">✓</div>' : ''}
           </div>
         </div>`;
       }).join('');
 
-      const allDone = !items.length || checkedIndexes.size === items.length;
+      const allDone = !totalQty || totalScanned >= totalQty;
       const btn = document.getElementById('markPackedBtn');
       btn.disabled = !allDone;
-      btn.textContent = allDone ? ('Mark Packed & Ready • ' + shp) : ('Pehle sabhi items tick karein (' + checkedIndexes.size + '/' + items.length + ')');
+      btn.textContent = allDone ? ('Mark Packed & Ready • ' + shp) : ('Sabhi qty scan karein (' + totalScanned + '/' + totalQty + ')');
     }
 
     async function markPacked() {
       if (!activeOrder) return;
+      stopCameraScan();
       const pkl = pklOf(activeOrder), shp = shpOf(activeOrder);
       const { error } = await sb.from('deua_orders').update({
         status: 'Packed', picklist_id: pkl, shipment_id: shp
@@ -360,14 +557,12 @@
 
     function renderViewPicklists() {
       const q = document.getElementById('viewSearch').value.trim().toLowerCase();
-      const st = document.getElementById('viewStatus').value;
       const list = allOrders.filter(o => {
-        const matchQ = !q || pklOf(o).toLowerCase().includes(q) || shpOf(o).toLowerCase().includes(q) || ordTagOf(o).toLowerCase().includes(q);
-        const matchSt = st === 'All' || (o.status || 'Pending') === st;
-        return matchQ && matchSt;
+        if (!isPendingOrder(o)) return false;
+        return !q || pklOf(o).toLowerCase().includes(q) || shpOf(o).toLowerCase().includes(q) || ordTagOf(o).toLowerCase().includes(q);
       });
       const box = document.getElementById('viewList');
-      if (!list.length) { box.innerHTML = '<div class="card">Koi Picklist nahi mili.</div>'; return; }
+      if (!list.length) { box.innerHTML = '<div class="card">Koi Pending Picklist nahi hai.</div>'; return; }
       box.innerHTML = list.map(o => {
         const items = Array.isArray(o.items) ? o.items : [];
         let qSum = 0; items.forEach(it => qSum += (Number(it.qty) || 1));
@@ -378,12 +573,20 @@
               <span class="pill pill-shp">${shpOf(o)} (${items.length} items / ${qSum} qty)</span>
               <span class="pill pill-ord">${ordTagOf(o)}</span>
             </div>
-            <span class="pill pill-st">${o.status || 'Pending'}</span>
+            <span class="pill pill-st">Pending</span>
           </div>
           <div style="margin-top:10px;font-size:13px;">
-            ${items.map(it => `<div>• <b>${it.name}</b> (${it.pack || ''}) × ${it.qty || 1}</div>`).join('')}
+            ${items.map(it => {
+              const img = thumbOf(it);
+              return `<div class="view-item-row">
+                <div>• <b>${it.name}</b> (${it.pack || ''}) × ${it.qty || 1}</div>
+                ${img
+                  ? `<img class="view-item-img" src="${img}" alt="" onerror="this.style.display='none';" />`
+                  : '<div class="view-item-img" style="display:flex;align-items:center;justify-content:center;">🥬</div>'}
+              </div>`;
+            }).join('')}
           </div>
-          <div style="margin-top:8px;text-align:right;">
+          <div style="margin-top:10px;text-align:right;">
             <button class="btn-outline" onclick="switchTab('sbs');openPicklist('${o.id}')">Open in PickListSBS →</button>
           </div>
         </div>`;
@@ -395,4 +598,3 @@
   </script>
 </body>
 </html>
-
