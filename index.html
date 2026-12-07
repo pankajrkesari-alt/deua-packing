@@ -75,6 +75,7 @@
     <div class="tabs">
       <button class="tab-btn active" id="tabSbsBtn" onclick="switchTab('sbs')">PickListSBS</button>
       <button class="tab-btn" id="tabViewBtn" onclick="switchTab('view')">View Picklists</button>
+      <button class="tab-btn" id="tabShpBtn" onclick="switchTab('shipment')">View Shipment</button>
     </div>
     <div class="row">
       <span id="staffBadge" style="font-size:12.5px;font-weight:700;"></span>
@@ -179,6 +180,18 @@
         </div>
       </div>
       <div id="viewList"></div>
+    </div>
+
+    <!-- TAB 3: VIEW SHIPMENT -->
+    <div id="shipmentView" style="display:none;">
+      <div class="card">
+        <label>Paste / Enter Shipment ID (DFS...)</label>
+        <div class="row">
+          <input id="shpSearch" placeholder="Jaise DFS0000000012 paste karein..." style="flex:1;" oninput="renderViewShipment()" onkeydown="if(event.key==='Enter') renderViewShipment()" />
+          <button class="btn" onclick="renderViewShipment()">Check Status</button>
+        </div>
+      </div>
+      <div id="shipmentResult"></div>
     </div>
   </div>
 
@@ -330,6 +343,7 @@
       document.getElementById('appHeader').style.display = 'none';
       document.getElementById('sbsView').style.display = 'none';
       document.getElementById('viewView').style.display = 'none';
+      document.getElementById('shipmentView').style.display = 'none';
       document.getElementById('loginView').style.display = 'block';
     }
 
@@ -356,8 +370,11 @@
       if (t !== 'sbs') stopCameraScan();
       document.getElementById('sbsView').style.display = t === 'sbs' ? 'block' : 'none';
       document.getElementById('viewView').style.display = t === 'view' ? 'block' : 'none';
+      document.getElementById('shipmentView').style.display = t === 'shipment' ? 'block' : 'none';
       document.getElementById('tabSbsBtn').className = 'tab-btn' + (t === 'sbs' ? ' active' : '');
       document.getElementById('tabViewBtn').className = 'tab-btn' + (t === 'view' ? ' active' : '');
+      document.getElementById('tabShpBtn').className = 'tab-btn' + (t === 'shipment' ? ' active' : '');
+      if (t === 'shipment') renderViewShipment();
     }
 
     async function loadOrders() {
@@ -391,6 +408,7 @@
       renderActivePicklist();
       renderPending();
       renderViewPicklists();
+      renderViewShipment();
     }
 
     function infoOf(item) {
@@ -743,6 +761,74 @@
           </div>
           <div style="margin-top:10px;text-align:right;">
             <button class="btn-outline" onclick="switchTab('sbs');openPicklistBatch('${b.pklId}')">Open in PickListSBS →</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+
+    function shipmentStatusLabel(ord) {
+      const raw = (ord.status || 'Pending').trim();
+      const low = raw.toLowerCase();
+      const hasPkl = /^DFP\d{10}$/.test((ord.picklist_id || '').trim());
+      if (low === 'delivered') return { text: 'Complete (Delivered)', bg: '#dcfce7', fg: '#166534' };
+      if (low === 'out for delivery') return { text: 'Out for Delivery', bg: '#dbeafe', fg: '#1d4ed8' };
+      if (low === 'packed') return { text: 'Packed & Ready', bg: '#e0f2fe', fg: '#0369a1' };
+      if (low === 'cancelled') return { text: 'Cancelled', bg: '#fee2e2', fg: '#991b1b' };
+      if (hasPkl) return { text: 'Pending (Picklist Created)', bg: '#fef3c7', fg: '#b45309' };
+      return { text: 'Created (Order Pending)', bg: '#fff3e0', fg: '#e65100' };
+    }
+
+    function renderViewShipment() {
+      const box = document.getElementById('shipmentResult');
+      if (!box) return;
+      const q = (document.getElementById('shpSearch')?.value || '').trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = '<div class="card" style="color:#64748b;font-size:13.5px;">Upar <b>Shipment ID (DFS...)</b> paste ya type karein — turant dikh jayega ki shipment <b>Created</b> hai, <b>Pending</b> hai, ya <b>Complete</b> hai.</div>';
+        return;
+      }
+      const matches = allOrders.filter(o =>
+        shpOf(o).toLowerCase().includes(q) ||
+        ordTagOf(o).toLowerCase().includes(q) ||
+        ((o.picklist_id || '').trim().toLowerCase().includes(q))
+      );
+      if (!matches.length) {
+        box.innerHTML = '<div class="card" style="color:#991b1b;font-weight:700;">Koi Shipment "' + q + '" nahi mili.</div>';
+        return;
+      }
+      box.innerHTML = matches.map(o => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        const shp = shpOf(o);
+        const ordTag = ordTagOf(o);
+        const pkl = (o.picklist_id || '').trim() || 'Not Assigned';
+        const stInfo = shipmentStatusLabel(o);
+        return `<div class="card">
+          <div class="between">
+            <div>
+              <span class="pill pill-shp">${shp}</span>
+              <span class="pill pill-ord">${ordTag}</span>
+              <span class="pill pill-pkl">Picklist: ${pkl}</span>
+            </div>
+            <span class="pill" style="background:${stInfo.bg};color:${stInfo.fg};">${stInfo.text}</span>
+          </div>
+          <div style="margin-top:10px;font-size:13px;color:#475569;">
+            <b>Customer:</b> ${o.customer_name || ''} (${o.customer_phone || ''})<br/>
+            <b>Address:</b> ${o.delivery_address || ''}<br/>
+            <b>Payment:</b> ${o.payment_method || 'COD'} (${o.payment_status || 'Pending'}) • <b>Total:</b> ₹${o.total_amount || 0}
+          </div>
+          <div style="margin-top:10px;font-size:13px;">
+            ${items.map(it => {
+              const img = thumbOf(it);
+              return `<div class="view-item-row">
+                <div>• <b>${it.name}</b> (${it.pack || ''}) × ${it.qty || 1}</div>
+                ${img
+                  ? `<img class="view-item-img" src="${img}" alt="" onerror="this.style.display='none';" />`
+                  : '<div class="view-item-img" style="display:flex;align-items:center;justify-content:center;">🥬</div>'}
+              </div>`;
+            }).join('')}
+          </div>
+          <div style="margin-top:10px;text-align:right;">
+            <button class="btn-outline" onclick='openInvoiceModal(${JSON.stringify(o).replace(/'/g, "&apos;")},"${pkl}")'>🖨️ View / Print Invoice</button>
           </div>
         </div>`;
       }).join('');
